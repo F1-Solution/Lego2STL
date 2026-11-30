@@ -6,15 +6,9 @@
 # identical either way, so they are carried once; only the handful of genuinely native files -
 # the two program launchers, Skia, PDFium, HarfBuzz - are doubled.
 #
-# A file that differs and is not a Mach-O binary was expected to be reproducible and was not:
-# deps.json legitimately carries its RID in the runtime target name, and Gui.dll differs for a
-# reason not yet root-caused (ContinuousIntegrationBuild=true, which fixes the usual embedded
-# obj-path cause of this, did not fix it here). Rather than fail on each one as it is found,
-# the Intel copy is kept and the difference is logged loudly.
-#
-# KNOWN LIMITATION: unverified on real Apple silicon hardware. If a shipped Mac build behaves
-# oddly on Apple silicon, this fallback - not the fusing of the native libraries above, which
-# is still checked - is the first place to look.
+# Any other file that differs is an error: the only expected one is deps.json, which names its
+# RID in the runtime target and is otherwise the same, so the Intel copy serves both. A managed
+# assembly that differs would be x64- or arm64-only and crash on the other kind of Mac (#15).
 set -euo pipefail
 
 x64="${1:?usage: fuse-universal.sh <x64> <arm64> <out>}"
@@ -56,8 +50,16 @@ mkdir -p "$out"
         continue
     fi
 
-    echo "    KNOWN LIMITATION: $relative differs between the two builds and is not a program; keeping the Intel one (unverified on Apple silicon)" >&2
-    cp "$left" "$target"
+    case "$relative" in
+        *.deps.json)
+            echo "    $relative names its RID; keeping the Intel copy, which serves both"
+            cp "$left" "$target"
+            continue ;;
+    esac
+
+    echo "$relative differs between the Intel and the Apple silicon builds and is not a program;" >&2
+    echo "keeping either one would break the other kind of Mac" >&2
+    exit 1
 done
 
 ( cd "$arm" && find . -type f ) | while IFS= read -r relative; do
