@@ -176,6 +176,10 @@ else
   fused="$staging/universal"
   "$here/macos/fuse-universal.sh" "$staging/x64" "$staging/arm64" "$fused"
 
+  # Starts the fused console program on this Mac's own architecture, Apple silicon on the CI runner (#15).
+  step "Starting the fused console program on $(uname -m)"
+  dotnet "$fused/lego2stl.dll" --version || { echo "the fused console program does not start on $(uname -m)" >&2; exit 1; }
+
   step "Building the application bundle"
   app="$staging/Lego2STL.app"
   rm -rf "$app"

@@ -35,9 +35,13 @@ for project in Cli Gui; do
     # path into the assembly's debug directory, so an otherwise identical build for osx-x64 and
     # osx-arm64 differs by nothing but that path - which is exactly the mismatch
     # fuse-universal.sh is right to refuse to paper over on its own.
+    #
+    # PlatformTarget=AnyCPU and DebugType=none keep each program's own assembly identical across
+    # RIDs: a RID otherwise stamps it x64- or arm64-only, and its debug path names the RID (#15).
     dotnet publish "$root/src/Lego2STL.$project/Lego2STL.$project.csproj" \
         -c Release -f "$framework" -r "$rid" \
         -p:Version="$version" -p:TargetFrameworks="$framework" -p:ContinuousIntegrationBuild=true \
+        -p:PlatformTarget=AnyCPU -p:DebugType=none \
         -o "$work/$project" --nologo
 done
 

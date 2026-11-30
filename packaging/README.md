@@ -104,7 +104,13 @@ Macs.
 
 A file that differs between the two builds and is *not* a program is an error rather than a
 guess: it means something in the build is not reproducible, and quietly picking one of the two
-would ship whichever the loop happened to reach first.
+would ship whichever the loop happened to reach first. The one exception is each program's
+`deps.json`, which differs only in naming its RID, so the Intel copy serves both. The programs
+are published with `PlatformTarget=AnyCPU` and no debug information so that their own
+assemblies are identical across the two builds; a RID-specific publish otherwise marks them
+x64- or arm64-only, and an Apple silicon Mac refuses to load an x64-only one. Once fused, the
+console program is started on the building Mac's own architecture, which on the workflow's
+runner is Apple silicon.
 
 ## The macOS package cannot be built anywhere else
 
